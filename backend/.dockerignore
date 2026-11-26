@@ -1,0 +1,13 @@
+node_modules
+coverage
+logs
+uploads
+.env
+.env.*
+!.env.example
+*.pem
+config/ssl
+npm-debug.log*
+.git
+.gitignore
+tests

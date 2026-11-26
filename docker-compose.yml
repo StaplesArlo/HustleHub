@@ -1,0 +1,98 @@
+name: hustlehub-plus
+
+services:
+  mongo:
+    image: mongo:8.0
+    restart: unless-stopped
+    # MongoDB 8's bundled TCMalloc is incompatible with Linux 6.19 and newer, which GitHub's runners
+    # now use, so mongod refuses to start there (MongoDB SERVER-121912). Letting glibc keep rseq makes
+    # TCMalloc fall back to per-thread caches, and mongod starts on old and new kernels alike.
+    environment:
+      GLIBC_TUNABLES: glibc.pthread.rseq=1
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --host
+        - 127.0.0.1
+        - --port
+        - "27017"
+        - --quiet
+        - --eval
+        - "db.adminCommand('ping').ok"
+      interval: 5s
+      timeout: 10s
+      retries: 30
+      start_period: 40s
+    networks:
+      - app-network
+    security_opt:
+      - no-new-privileges:true
+
+  backend:
+    image: hustlehub-backend:local
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      TLS_TERMINATED_BY_PROXY: "true"
+      MONGODB_URI: mongodb://mongo:27017/hustlehub
+      CORS_ORIGIN: https://localhost:8443
+    depends_on:
+      mongo:
+        condition: service_healthy
+    expose:
+      - "5000"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5000/api/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+    volumes:
+      - uploads:/app/uploads
+    networks:
+      - app-network
+    security_opt:
+      - no-new-privileges:true
+    init: true
+
+  frontend:
+    image: hustlehub-frontend:local
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+      - "8443:8443"
+    healthcheck:
+      test: ["CMD", "wget", "--no-check-certificate", "-q", "-O", "/dev/null", "https://127.0.0.1:8443/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    volumes:
+      - ./backend/config/ssl:/etc/nginx/certs:ro
+    networks:
+      - app-network
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  mongo-data:
+  uploads:
+
+networks:
+  app-network:
+    driver: bridge

@@ -1,0 +1,1273 @@
+{
+	"info": {
+		"_postman_id": "2d16e773-0f8b-51d8-85e2-16326260f4a7",
+		"name": "HustleHub+ Part 2 - Bookings and Transactions (Khumo)",
+		"description": "Khumo's bookings and transactions checks, converted to the shared rules: {{baseUrl}}, tokens from the Setup part (clientToken, client2Token, freelancerToken), a gig created inside this part, and 422 for validation errors like the rest of the API.\n\nThe rate limit folder runs last and leaves this computer rate limited for bookings for 15 minutes: restart the backend before running the whole collection again.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"id": "e7d884a0-3602-56da-af30-6be18bb8a86a",
+			"name": "Bookings",
+			"item": [
+				{
+					"id": "4c11915b-1110-5251-8f2c-78ec52593d6e",
+					"name": "Positive",
+					"item": [
+						{
+							"id": "ec31930c-68eb-508c-aa03-d9c86e396395",
+							"name": "Who is client A (200)",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"// The Setup part sets runId for the whole run. If this part runs on its own, make one here.",
+											"if (!pm.collectionVariables.get('runId')) {",
+											"    pm.collectionVariables.set('runId', Date.now().toString(36));",
+											"}"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 200', function () {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"const user = pm.response.json().data.user;",
+											"pm.test('The logged-in user comes back', function () {",
+											"    pm.expect(user.id).to.be.a('string');",
+											"});",
+											"pm.collectionVariables.set('bookingClientId', user.id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{clientToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/auth/me",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"auth",
+										"me"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "4e5119af-4693-5f0c-8601-8706643e0f64",
+							"name": "Who is freelancer A (200)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 200', function () {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"const user = pm.response.json().data.user;",
+											"pm.test('The logged-in user comes back', function () {",
+											"    pm.expect(user.id).to.be.a('string');",
+											"});",
+											"pm.collectionVariables.set('bookingFreelancerId', user.id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{freelancerToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/auth/me",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"auth",
+										"me"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "88ce1256-2a45-5617-846d-e73dcfb669f3",
+							"name": "Freelancer creates a gig to book (201)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 201', function () {",
+											"    pm.response.to.have.status(201);",
+											"});",
+											"const gig = pm.response.json().data.gig;",
+											"pm.test('The gig is saved with its price', function () {",
+											"    pm.expect(gig._id).to.be.a('string');",
+											"    pm.expect(gig.price).to.eql(1500);",
+											"});",
+											"pm.collectionVariables.set('bookingGigId', gig._id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{freelancerToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/gigs",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"gigs"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"title\": \"Postman booking test gig {{runId}}\",\n    \"description\": \"A gig created by the bookings tests so there is something to book.\",\n    \"category\": \"development\",\n    \"price\": 1500,\n    \"deliveryTime\": 7\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "d5425415-8471-509b-aadb-2631f482b52d",
+							"name": "Client books the gig (201)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 201', function () {",
+											"    pm.response.to.have.status(201);",
+											"});",
+											"const body = pm.response.json();",
+											"pm.test('Booking copies the gig title', function () {",
+											"    pm.expect(body.data.booking.gigTitle).to.eql(pm.variables.replaceIn('Postman booking test gig {{runId}}'));",
+											"});",
+											"pm.test('Price comes from the database (1500), not the request', function () {",
+											"    pm.expect(body.data.booking.price).to.eql(1500);",
+											"});",
+											"pm.test('Booking stays pending and no transaction is created yet', function () {",
+											"    pm.expect(body.data.booking.status).to.eql('pending');",
+											"    pm.expect(body.data.transaction).to.eql(undefined);",
+											"});",
+											"pm.collectionVariables.set('bookingId', body.data.booking._id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{clientToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/bookings",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"bookings"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"gigId\": \"{{bookingGigId}}\",\n    \"notes\": \"Please deliver quickly\",\n    \"scheduledDate\": \"2026-10-15T09:00:00.000Z\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "7f8b24ed-fe4c-589b-bdcf-642296f5ddf7",
+							"name": "Client sees only their own bookings (200)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 200', function () {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"pm.test('Client only sees their own bookings', function () {",
+											"    const bookings = pm.response.json().data;",
+											"    pm.expect(bookings.length).to.be.at.least(1);",
+											"    bookings.forEach(function (b) {",
+											"        pm.expect(b.client._id).to.eql(pm.collectionVariables.get('bookingClientId'));",
+											"    });",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{clientToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/bookings",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"bookings"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "508a6236-2e78-5892-b794-65a530fd3c6b",
+							"name": "Freelancer sees the bookings on their gigs (200)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 200', function () {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"pm.test('Freelancer only sees bookings on their own gigs', function () {",
+											"    const bookings = pm.response.json().data;",
+											"    pm.expect(bookings.length).to.be.at.least(1);",
+											"    bookings.forEach(function (b) {",
+											"        pm.expect(b.freelancer._id).to.eql(pm.collectionVariables.get('bookingFreelancerId'));",
+											"    });",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{freelancerToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/bookings",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"bookings"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Client cannot accept their own booking (403)",
+							"event": [{
+								"listen": "test",
+								"script": {
+									"type": "text/javascript",
+									"exec": [
+										"pm.test('Status is 403', function () { pm.response.to.have.status(403); });",
+										"pm.test('No client confirmation is allowed', function () { pm.expect(pm.response.json().success).to.eql(false); });"
+									]
+								}
+							}],
+							"request": {
+								"method": "PATCH",
+								"header": [{ "key": "Authorization", "value": "Bearer {{clientToken}}" }],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/bookings/{{bookingId}}/accept",
+									"host": ["{{baseUrl}}"],
+									"path": ["api", "v1", "bookings", "{{bookingId}}", "accept"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Assigned freelancer accepts the booking (200)",
+							"event": [{
+								"listen": "test",
+								"script": {
+									"type": "text/javascript",
+									"exec": [
+										"pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+										"const body = pm.response.json();",
+										"pm.test('Freelancer acceptance confirms the booking', function () { pm.expect(body.data.booking.status).to.eql('confirmed'); });",
+										"pm.test('Acceptance creates the payment from the saved price', function () { pm.expect(body.data.transaction.amount).to.eql(1500); pm.expect(body.data.transaction.reference).to.match(/^TXN-/); });",
+										"pm.collectionVariables.set('transactionId', body.data.transaction._id);",
+										"pm.collectionVariables.set('transactionReference', body.data.transaction.reference);"
+									]
+								}
+							}],
+							"request": {
+								"method": "PATCH",
+								"header": [{ "key": "Authorization", "value": "Bearer {{freelancerToken}}" }],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/bookings/{{bookingId}}/accept",
+									"host": ["{{baseUrl}}"],
+									"path": ["api", "v1", "bookings", "{{bookingId}}", "accept"]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "45ce7105-9fcd-56a0-bb2c-ea9306c7e88b",
+							"name": "Client opens their booking (200)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 200', function () {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"pm.test('Returns the right booking', function () {",
+											"    pm.expect(pm.response.json().data._id).to.eql(pm.collectionVariables.get('bookingId'));",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{clientToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/bookings/{{bookingId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"bookings",
+										"{{bookingId}}"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "e0fc3783-7b2b-52f4-957b-864a775aa269",
+							"name": "Client sees the payment that was recorded (200)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 200', function () {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"pm.test('The payment for the booking is in the client\\'s list', function () {",
+											"    const transactions = pm.response.json().data;",
+											"    const tx = transactions.find(function (t) { return t.reference === pm.collectionVariables.get('transactionReference'); });",
+											"    pm.expect(tx, 'transaction not found').to.be.an('object');",
+											"    pm.expect(tx.amount).to.eql(1500);",
+											"    pm.expect(tx.status).to.eql('completed');",
+											"});",
+											"pm.test('Every transaction belongs to this client', function () {",
+											"    pm.response.json().data.forEach(function (t) {",
+											"        pm.expect(t.client._id).to.eql(pm.collectionVariables.get('bookingClientId'));",
+											"    });",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{clientToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/transactions",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"transactions"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "a56d9052-4041-5993-bf4f-144edc8c1cd5",
+							"name": "Freelancer sees the payment as earnings (200)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 200', function () {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"pm.test('The freelancer sees the same payment as earnings', function () {",
+											"    const transactions = pm.response.json().data;",
+											"    const found = transactions.some(function (t) { return t.reference === pm.collectionVariables.get('transactionReference'); });",
+											"    pm.expect(found).to.eql(true);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{freelancerToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/transactions",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"transactions"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"id": "6bdc2d67-19d4-57e9-a8ea-8a3362b2b7b9",
+					"name": "Negative",
+					"item": [
+						{
+							"id": "dcbf26d0-17ff-5475-9829-468bf5b5b880",
+							"name": "A price sent by the client is ignored (201 with the real price)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 201', function () {",
+											"    pm.response.to.have.status(201);",
+											"});",
+											"pm.test('The price sent by the client is ignored', function () {",
+											"    const booking = pm.response.json().data.booking;",
+											"    pm.expect(booking.price).to.eql(1500);",
+											"    pm.expect(booking.price).to.not.eql(1);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{clientToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/bookings",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"bookings"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"gigId\": \"{{bookingGigId}}\",\n    \"price\": 1,\n    \"amount\": 1,\n    \"notes\": \"Trying to pay R1\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "0a70107b-78b2-59e5-9369-a8af1b22ddf9",
+							"name": "Freelancer cannot book a gig (403)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 403', function () {",
+											"    pm.response.to.have.status(403);",
+											"});",
+											"pm.test('Error reply is JSON with success false and a message', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.success).to.eql(false);",
+											"    pm.expect(body.message).to.be.a('string');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{freelancerToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/bookings",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"bookings"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"gigId\": \"{{bookingGigId}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "e90d2288-ddb8-57bd-b98f-3d077e6bb288",
+							"name": "Another client cannot open this booking (403)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 403', function () {",
+											"    pm.response.to.have.status(403);",
+											"});",
+											"pm.test('Error reply is JSON with success false and a message', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.success).to.eql(false);",
+											"    pm.expect(body.message).to.be.a('string');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{client2Token}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/bookings/{{bookingId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"bookings",
+										"{{bookingId}}"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "86548d36-4da6-53ba-a01c-ebdd29c51c5c",
+							"name": "Another client cannot open this payment (403)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 403', function () {",
+											"    pm.response.to.have.status(403);",
+											"});",
+											"pm.test('Error reply is JSON with success false and a message', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.success).to.eql(false);",
+											"    pm.expect(body.message).to.be.a('string');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{client2Token}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/transactions/{{transactionId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"transactions",
+										"{{transactionId}}"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "d7e9d142-49c0-5c15-b2d0-61492af92280",
+							"name": "Booking without a token is refused (401)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 401', function () {",
+											"    pm.response.to.have.status(401);",
+											"});",
+											"pm.test('Error reply is JSON with success false and a message', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.success).to.eql(false);",
+											"    pm.expect(body.message).to.be.a('string');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/bookings",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"bookings"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"gigId\": \"{{bookingGigId}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "36d1a394-ceae-5713-88a6-9ca92de7ddb4",
+							"name": "Booking with an invalid gig ID is refused (422)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 422', function () {",
+											"    pm.response.to.have.status(422);",
+											"});",
+											"pm.test('The error names the gigId field', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.errors.some(function (e) { return e.field === 'gigId'; })).to.eql(true);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{clientToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/bookings",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"bookings"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"gigId\": \"not-a-valid-objectid\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "e62d95b4-2107-59ba-aec5-7a2900a4f030",
+							"name": "Booking without a gig ID is refused (422)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 422', function () {",
+											"    pm.response.to.have.status(422);",
+											"});",
+											"pm.test('The error names the gigId field', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.errors.some(function (e) { return e.field === 'gigId'; })).to.eql(true);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{clientToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/bookings",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"bookings"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"notes\": \"No gig id here\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "e312b0e3-d8e4-5ccd-af0f-a86461b77354",
+							"name": "Booking a gig that does not exist (404)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 404', function () {",
+											"    pm.response.to.have.status(404);",
+											"});",
+											"pm.test('Error reply is JSON with success false and a message', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.success).to.eql(false);",
+											"    pm.expect(body.message).to.be.a('string');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{clientToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/bookings",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"bookings"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"gigId\": \"65a1b2c3d4e5f60718293a4b\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						}
+					]
+				}
+			],
+			"description": "Khumo's bookings: the price always comes from the database, requests stay pending until the assigned freelancer accepts or rejects them, and each role only sees its own bookings and payments."
+		},
+		{
+			"id": "348a363b-86d1-5d24-99f2-709c550ff58f",
+			"name": "Cancelling",
+			"item": [
+				{
+					"id": "6bdc2d67-19d4-57e9-a8ea-8a3362b2b7b9",
+					"name": "Negative",
+					"item": [
+						{
+							"id": "9a067765-d63f-53ef-ad7f-2d17638deca6",
+							"name": "Another client cannot cancel this booking (403)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 403', function () {",
+											"    pm.response.to.have.status(403);",
+											"});",
+											"pm.test('Error reply is JSON with success false and a message', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.success).to.eql(false);",
+											"    pm.expect(body.message).to.be.a('string');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{client2Token}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/bookings/{{bookingId}}/cancel",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"bookings",
+										"{{bookingId}}",
+										"cancel"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "fc03d023-4611-5461-80dd-8da62ae5fd36",
+							"name": "Freelancer cannot cancel a client's booking (403)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 403', function () {",
+											"    pm.response.to.have.status(403);",
+											"});",
+											"pm.test('Error reply is JSON with success false and a message', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.success).to.eql(false);",
+											"    pm.expect(body.message).to.be.a('string');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{freelancerToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/bookings/{{bookingId}}/cancel",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"bookings",
+										"{{bookingId}}",
+										"cancel"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"id": "4c11915b-1110-5251-8f2c-78ec52593d6e",
+					"name": "Positive",
+					"item": [
+						{
+							"id": "d8a6f30b-1204-5cdb-82e2-c9b5900f5d9d",
+							"name": "Client cancels their booking (200)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 200', function () {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"pm.test('Booking status is cancelled', function () {",
+											"    pm.expect(pm.response.json().data.status).to.eql('cancelled');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{clientToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/bookings/{{bookingId}}/cancel",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"bookings",
+										"{{bookingId}}",
+										"cancel"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "944bfe8d-a951-5ccd-8e98-ebae4c4fc0ec",
+							"name": "The payment for the cancelled booking is refunded (200)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 200', function () {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"pm.test('The payment is marked refunded', function () {",
+											"    pm.expect(pm.response.json().data.status).to.eql('refunded');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{clientToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/transactions/{{transactionId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"transactions",
+										"{{transactionId}}"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"id": "c9f456fb-3ce3-5681-91e0-737da479f48e",
+					"name": "Negative (after cancelling)",
+					"item": [
+						{
+							"id": "fc0b3172-5e24-5f64-8139-df9dbe6ae5eb",
+							"name": "Cancelling the same booking twice is refused (409)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 409', function () {",
+											"    pm.response.to.have.status(409);",
+											"});",
+											"pm.test('Explains that a cancelled booking cannot be cancelled', function () {",
+											"    pm.expect(pm.response.json().message).to.include('cancelled booking cannot be cancelled');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{clientToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/bookings/{{bookingId}}/cancel",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"bookings",
+										"{{bookingId}}",
+										"cancel"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				}
+			],
+			"description": "Only the client who made a booking can cancel it, and cancelling refunds its payment."
+		},
+		{
+			"id": "e6d300c4-ef2c-5098-8c33-1cb7cea1726f",
+			"name": "Booking rate limit",
+			"item": [
+				{
+					"id": "8b092cc9-b453-5f57-bda4-f40884c7680a",
+					"name": "Client keeps booking until the limit is reached (429)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Counts the attempts in this loop (kept between repeats of this request)",
+									"pm.collectionVariables.set('bookingAttempts', Number(pm.collectionVariables.get('bookingAttempts') || 0) + 1);"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const attempts = Number(pm.collectionVariables.get('bookingAttempts'));",
+									"// The booking limit is 10 per 15 minutes. Keep booking until the API refuses, at most 15 times.",
+									"if (pm.response.code === 201 && attempts < 15) {",
+									"    pm.execution.setNextRequest(pm.info.requestName);",
+									"} else {",
+									"    pm.test('The API answers 429 once the limit is reached', function () {",
+									"        pm.response.to.have.status(429);",
+									"    });",
+									"    pm.test('The reply explains the limit', function () {",
+									"        pm.expect(pm.response.json().message).to.include('Too many bookings');",
+									"    });",
+									"    pm.test('The RateLimit headers tell the client when to retry', function () {",
+									"        pm.expect(pm.response.headers.has('RateLimit-Reset') || pm.response.headers.has('Retry-After')).to.eql(true);",
+									"    });",
+									"    pm.collectionVariables.set('bookingAttempts', 0);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{clientToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/bookings",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"bookings"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"gigId\": \"{{bookingGigId}}\",\n    \"notes\": \"Rate limit test\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				}
+			],
+			"description": "Runs last: after 10 bookings in 15 minutes the API answers 429. Restart the backend before running the collection again, or the bookings tests will be rate limited."
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "https://localhost:8443",
+			"type": "string"
+		}
+	]
+}

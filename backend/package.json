@@ -1,0 +1,77 @@
+{
+  "name": "hustlehub-plus-backend",
+  "version": "1.0.0",
+  "description": "Secure backend for HustleHub+ freelance marketplace platform",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "generate-cert": "node generate-cert.js",
+    "test": "jest --coverage",
+    "test:watch": "jest --watch",
+    "lint": "eslint ./*.js ./middleware/*.js ./controllers/*.js ./routes/*.js ./utils/*.js ./config/*.js ./validation/*.js ./models/*.js",
+    "lint:fix": "eslint ./*.js ./middleware/*.js ./controllers/*.js ./routes/*.js ./utils/*.js ./config/*.js ./validation/*.js ./models/*.js --fix",
+    "format": "prettier --write ./*.js ./middleware/*.js ./controllers/*.js ./routes/*.js ./utils/*.js ./config/*.js ./validation/*.js ./models/*.js",
+    "security": "npm audit",
+    "security:fix": "npm audit fix",
+    "clean": "rm -rf node_modules package-lock.json",
+    "docker:build": "docker build -t hustlehub-backend .",
+    "docker:run": "docker run -p 5000:5000 --env-file .env hustlehub-backend",
+    "docker:compose": "docker compose -f ../docker-compose.yml up --build --wait",
+    "docker:compose:down": "docker compose -f ../docker-compose.yml down",
+    "seed:admin": "node scripts/seedAdmin.js",
+    "test:db": "node scripts/test-connection.js",
+    "verify:persistence": "node scripts/verifyPersistence.js"
+  },
+  "keywords": [
+    "express",
+    "nodejs",
+    "api",
+    "jwt",
+    "authentication",
+    "marketplace",
+    "freelance"
+  ],
+  "author": "HustleHub+ Team",
+  "license": "ISC",
+  "dependencies": {
+    "@axiomhq/pino": "^2.0.0",
+    "bcrypt": "^6.0.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "^4.19.2",
+    "express-mongo-sanitize": "^2.2.0",
+    "express-rate-limit": "^7.3.1",
+    "express-validator": "^7.1.0",
+    "helmet": "^7.1.0",
+    "hpp": "^0.2.3",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^9.11.1",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "xss-clean": "^0.1.4"
+  },
+  "devDependencies": {
+    "eslint": "^8.57.0",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-prettier": "^5.2.1",
+    "jest": "^29.7.0",
+    "newman": "^6.2.2",
+    "nodemon": "^3.1.4",
+    "prettier": "^3.3.3",
+    "supertest": "^7.0.0"
+  },
+  "jest": {
+    "setupFiles": [
+      "<rootDir>/tests/setup.js"
+    ],
+    "testEnvironment": "node"
+  },
+  "engines": {
+    "node": ">=20.19.0",
+    "npm": ">=8.0.0"
+  },
+  "allowScripts": {
+    "bcrypt@6.0.0": true
+  }
+}

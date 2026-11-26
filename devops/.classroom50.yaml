@@ -1,0 +1,7 @@
+schema: "classroom50/repo-config/v1"
+classroom: "insy7314-2026"
+assignment: "insy7314-poe-classroom"
+owner:
+  username: "StaplesArlo"
+  id: 177105911
+  accepted_at: "2026-08-25T19:57:47Z"

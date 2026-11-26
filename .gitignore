@@ -1,0 +1,15 @@
+node_modules/
+.env
+*.pem
+logs/
+coverage/
+dist/
+uploads/
+*.log
+
+# OS and IDE files
+.DS_Store
+.idea/
+
+# Newman / Postman test reports
+postman/newman-report.json

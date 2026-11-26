@@ -1,0 +1,174 @@
+name: CI/CD Pipeline
+
+# Runs on every push to main and every pull request into main. Each check uses the tool's
+# exit code, so one failed test, audit or scan fails its job and marks the commit with a red cross.
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+# The workflow only needs to read the code
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend Production Audit
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: backend/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint (ESLint)
+        run: npm run lint
+      - name: Unit and route tests (Jest)
+        run: npm test
+      - name: Audit production dependencies (fails on high or critical)
+        run: npm audit --omit=dev --audit-level=high
+
+  frontend:
+    name: Frontend CI
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Component tests (Vitest)
+        run: npm test
+      - name: Production build (Vite)
+        run: npm run build
+      - name: Audit production dependencies (fails on high or critical)
+        run: npm audit --omit=dev --audit-level=high
+
+  security-scans:
+    name: Static Analysis
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Semgrep
+        run: python -m pip install --quiet semgrep==1.184.0
+      # Every finding of every severity goes into a report that is kept with the run
+      - name: Semgrep full report
+        run: semgrep scan --config auto --exclude documents/testing-evidence --json --output semgrep-report.json || true
+      # The gate: any high-severity (ERROR) finding fails the job
+      - name: Semgrep gate (fails on high-severity findings)
+        run: semgrep scan --config auto --exclude documents/testing-evidence --severity ERROR --error
+      - name: Gitleaks secret scan
+        run: |
+          wget -q https://github.com/gitleaks/gitleaks/releases/download/v8.18.2/gitleaks_8.18.2_linux_x64.tar.gz
+          tar -xzf gitleaks_8.18.2_linux_x64.tar.gz gitleaks
+          ./gitleaks detect --source . --redact -v
+      - name: Keep the Semgrep report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: semgrep-report
+          path: semgrep-report.json
+          if-no-files-found: ignore
+
+  docker-and-e2e:
+    name: Docker Build & Newman
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Check Docker Compose
+        run: docker compose version
+
+      # Throwaway secrets are made for each run, so none are written in this file.
+      # The CI login limits are raised so the full Postman run never hits them;
+      # the booking limit stays at 10 because a Postman test checks it.
+      - name: Create CI environment file
+        run: |
+          cp .env.docker.example .env
+          JWT_SECRET="$(openssl rand -hex 32)"
+          LOG_HASH_SECRET="$(openssl rand -hex 32)"
+          ADMIN_PASSWORD="Ci-$(openssl rand -hex 16)"
+          echo "::add-mask::${JWT_SECRET}"
+          echo "::add-mask::${LOG_HASH_SECRET}"
+          echo "::add-mask::${ADMIN_PASSWORD}"
+          sed -i "s|^JWT_SECRET=.*|JWT_SECRET=${JWT_SECRET}|" .env
+          sed -i "s|^LOG_HASH_SECRET=.*|LOG_HASH_SECRET=${LOG_HASH_SECRET}|" .env
+          sed -i "s|^ADMIN_EMAIL=.*|ADMIN_EMAIL=admin@hustlehub.local|" .env
+          sed -i "s|^ADMIN_PASSWORD=.*|ADMIN_PASSWORD=${ADMIN_PASSWORD}|" .env
+          sed -i "s|^AUTH_RATE_LIMIT_MAX_REQUESTS=.*|AUTH_RATE_LIMIT_MAX_REQUESTS=100|" .env
+          sed -i "s|^RATE_LIMIT_MAX_REQUESTS=.*|RATE_LIMIT_MAX_REQUESTS=1000|" .env
+          echo "ADMIN_PASSWORD=${ADMIN_PASSWORD}" >> "$GITHUB_ENV"
+
+      # nginx runs as an unprivileged user, so the one-day key must be readable inside the container
+      - name: Generate temporary CI certificate
+        run: |
+          mkdir -p backend/config/ssl
+          openssl req -x509 -newkey rsa:2048 -nodes \
+            -keyout backend/config/ssl/key.pem \
+            -out backend/config/ssl/cert.pem \
+            -days 1 \
+            -subj "/CN=localhost"
+          chmod 644 backend/config/ssl/key.pem backend/config/ssl/cert.pem
+
+      - name: Validate Docker Compose
+        run: docker compose config --quiet
+
+      - name: Build and start the whole stack (waits until every container is healthy)
+        run: docker compose up -d --build --wait --wait-timeout 240
+
+      - name: Show the running containers
+        run: docker compose ps
+
+      - name: Run the Postman collection with Newman over HTTPS
+        run: |
+          npm install -g newman
+          newman run postman/HustleHubPlus.postman_collection.json \
+            --env-var "baseUrl=https://localhost:8443" \
+            --env-var "adminEmail=admin@hustlehub.local" \
+            --env-var "adminPassword=${ADMIN_PASSWORD}" \
+            --insecure
+
+      # Pinned to trivy-action 0.35.0 and Trivy v0.69.3, the versions the Trivy project lists as safe
+      # after its March 2026 supply chain compromise (CVE-2026-33634)
+      - name: Trivy scan of the backend image (fails on fixable high or critical)
+        uses: aquasecurity/trivy-action@0.35.0
+        with:
+          image-ref: 'hustlehub-backend:local'
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL,HIGH'
+          version: 'v0.69.3'
+
+      - name: Show Docker status and logs on failure
+        if: failure()
+        run: |
+          docker compose ps --all
+          docker compose logs --no-color mongo
+          docker compose logs --no-color backend
+          docker compose logs --no-color frontend
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v

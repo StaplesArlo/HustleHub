@@ -1,0 +1,1196 @@
+{
+	"info": {
+		"_postman_id": "ab38d310-e57a-57cc-883e-d40d27ae11aa",
+		"name": "HustleHub+ Part 2 & 3 - Auth and Admin (Arlo)",
+		"description": "Arlo's register, login, logout and admin checks, plus Part 3 lockout and HIBP checks.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"id": "cb260b73-f158-597f-a48e-1ad1c84d5b30",
+			"name": "Auth",
+			"item": [
+				{
+					"id": "4c11915b-1110-5251-8f2c-78ec52593d6e",
+					"name": "Positive",
+					"item": [
+						{
+							"id": "4c04392d-688a-5ab8-9c9f-4ea258ada6ed",
+							"name": "Register a new client with an email (201)",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"// The Setup part sets runId for the whole run. If this part runs on its own, make one here.",
+											"if (!pm.collectionVariables.get('runId')) {",
+											"    pm.collectionVariables.set('runId', Date.now().toString(36));",
+											"}"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 201', function () {",
+											"    pm.response.to.have.status(201);",
+											"});",
+											"const body = pm.response.json();",
+											"pm.test('The new account is returned without the password', function () {",
+											"    pm.expect(body.data.user.email).to.eql(pm.variables.replaceIn('auth.client.{{runId}}@example.com'));",
+											"    pm.expect(body.data.user.role).to.eql('client');",
+											"    pm.expect(JSON.stringify(body)).to.not.include('password');",
+											"});",
+											"pm.collectionVariables.set('authClientId', body.data.user.id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/auth/register",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"auth",
+										"register"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"username\": \"auth_client_{{runId}}\",\n    \"email\": \"auth.client.{{runId}}@example.com\",\n    \"password\": \"{{testPassword}}\",\n    \"role\": \"client\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "66b94fb6-6e00-501c-9c06-22b1f002de1c",
+							"name": "Log in with email and password (200)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 200', function () {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"const body = pm.response.json();",
+											"pm.test('A token and the user come back', function () {",
+											"    pm.expect(body.data.token).to.be.a('string');",
+											"    pm.expect(body.data.user.email).to.eql(pm.variables.replaceIn('auth.client.{{runId}}@example.com'));",
+											"});",
+											"// Saved under its own name so logging this user out later can't break clientToken from Setup",
+											"pm.collectionVariables.set('authClientToken', body.data.token);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/auth/login",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"auth",
+										"login"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"email\": \"auth.client.{{runId}}@example.com\",\n    \"password\": \"{{testPassword}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "2ebd0f39-def2-561c-8b6b-1ed553934b6e",
+							"name": "Get my own profile (200)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 200', function () {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"pm.test('Returns the logged-in user, without the password or tokenVersion', function () {",
+											"    const user = pm.response.json().data.user;",
+											"    pm.expect(user.email).to.eql(pm.variables.replaceIn('auth.client.{{runId}}@example.com'));",
+											"    pm.expect(user).to.not.have.property('password');",
+											"    pm.expect(user).to.not.have.property('tokenVersion');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{authClientToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/auth/me",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"auth",
+										"me"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"id": "6bdc2d67-19d4-57e9-a8ea-8a3362b2b7b9",
+					"name": "Negative",
+					"item": [
+						{
+							"id": "2e9142b8-eee2-5338-a68e-c5b60cfe4ec0",
+							"name": "Register with an email that is already registered (409)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 409', function () {",
+											"    pm.response.to.have.status(409);",
+											"});",
+											"pm.test('Says the email is already registered', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.message).to.include('already');",
+											"    pm.expect(body.error.code).to.eql('EMAIL_TAKEN');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/auth/register",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"auth",
+										"register"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"username\": \"auth_dup_{{runId}}\",\n    \"email\": \"auth.client.{{runId}}@example.com\",\n    \"password\": \"{{testPassword}}\",\n    \"role\": \"client\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "c5d313b9-e3c1-512b-81b4-34e854223e78",
+							"name": "Register with a username that is already taken (409)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 409', function () {",
+											"    pm.response.to.have.status(409);",
+											"});",
+											"pm.test('Says the username is taken', function () {",
+											"    pm.expect(pm.response.json().error.code).to.eql('USERNAME_TAKEN');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/auth/register",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"auth",
+										"register"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"username\": \"auth_client_{{runId}}\",\n    \"email\": \"auth.other.{{runId}}@example.com\",\n    \"password\": \"{{testPassword}}\",\n    \"role\": \"client\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "396876ce-32b2-517c-b38a-c3de0dc9749c",
+							"name": "Register with a weak password (422)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 422', function () {",
+											"    pm.response.to.have.status(422);",
+											"});",
+											"pm.test('The error is about the password, and the password is not echoed back', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.errors.some(function (e) { return e.field === 'password'; })).to.eql(true);",
+											"    pm.expect(pm.response.text()).to.not.include('weak');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/auth/register",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"auth",
+										"register"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"username\": \"auth_weak_{{runId}}\",\n    \"email\": \"auth.weak.{{runId}}@example.com\",\n    \"password\": \"weak123\",\n    \"role\": \"client\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "4e11e652-2018-5c10-8512-137167dc4f87",
+							"name": "Register as an admin is refused (422)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 422', function () {",
+											"    pm.response.to.have.status(422);",
+											"});",
+											"pm.test('The role is refused', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.errors.some(function (e) { return e.field === 'role'; })).to.eql(true);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/auth/register",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"auth",
+										"register"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"username\": \"auth_admin_{{runId}}\",\n    \"email\": \"auth.admin.{{runId}}@example.com\",\n    \"password\": \"{{testPassword}}\",\n    \"role\": \"admin\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Register with a breached password (422) - PART 3",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 422', function () {",
+											"    pm.response.to.have.status(422);",
+											"});",
+											"pm.test('Returns PASSWORD_BREACHED', function () {",
+											"    pm.expect(pm.response.json().error.code).to.eql('PASSWORD_BREACHED');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/auth/register",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"auth",
+										"register"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"username\": \"auth_breached_{{runId}}\",\n    \"email\": \"auth.breached.{{runId}}@example.com\",\n    \"password\": \"Password123\",\n    \"role\": \"client\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "b47dba6d-dd26-5ec0-825f-ac9724089f70",
+							"name": "Log in with a wrong password (401)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 401', function () {",
+											"    pm.response.to.have.status(401);",
+											"});",
+											"pm.test('No token, and the same message as for an unknown email', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.data).to.eql(undefined);",
+											"    pm.expect(body.message).to.eql('Invalid email or password.');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/auth/login",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"auth",
+										"login"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"email\": \"auth.client.{{runId}}@example.com\",\n    \"password\": \"Wrong#Password2026\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Login lockout after 5 failures (429) - PART 3",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"// Fire 5 failed login attempts to trigger the lockout",
+											"const url = pm.variables.replaceIn('{{baseUrl}}/api/v1/auth/login');",
+											"const email = `lockout.test.${pm.collectionVariables.get('runId')}@example.com`;",
+											"pm.collectionVariables.set('lockoutEmail', email);",
+											"",
+											"for (let i = 0; i < 5; i++) {",
+											"    pm.sendRequest({",
+											"        url: url,",
+											"        method: 'POST',",
+											"        header: { 'Content-Type': 'application/json' },",
+											"        body: {",
+											"            mode: 'raw',",
+											"            raw: JSON.stringify({ email: email, password: 'WrongPassword123!' })",
+											"        }",
+											"    }, function (err, res) {",
+											"        // Ignore the 401s",
+											"    });",
+											"}"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 429', function () {",
+											"    pm.response.to.have.status(429);",
+											"});",
+											"pm.test('Returns LOGIN_LOCKED', function () {",
+											"    pm.expect(pm.response.json().error.code).to.eql('LOGIN_LOCKED');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/auth/login",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"auth",
+										"login"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"email\": \"{{lockoutEmail}}\",\n    \"password\": \"WrongPassword123!\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "1d85aec4-ac38-5387-bd42-b0c87593ce85",
+							"name": "Get my profile without a token (401)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 401', function () {",
+											"    pm.response.to.have.status(401);",
+											"});",
+											"pm.test('Error reply is JSON with success false and a message', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.success).to.eql(false);",
+											"    pm.expect(body.message).to.be.a('string');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/auth/me",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"auth",
+										"me"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				}
+			],
+			"description": "Arlo's register and login: email login, duplicate email and username (409), the password policy, and no admin sign-ups. Includes Part 3 lockout and HIBP checks."
+		},
+		{
+			"id": "f31edb58-324a-5fee-8d79-82276a682e7f",
+			"name": "Logout",
+			"item": [
+				{
+					"id": "4c11915b-1110-5251-8f2c-78ec52593d6e",
+					"name": "Positive",
+					"item": [
+						{
+							"id": "82aed9ed-1b3b-5047-a4ef-c88f10756e6d",
+							"name": "Log out (200)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 200', function () {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"pm.test('Logout is confirmed', function () {",
+											"    pm.expect(pm.response.json().success).to.eql(true);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{authClientToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/auth/logout",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"auth",
+										"logout"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"id": "6bdc2d67-19d4-57e9-a8ea-8a3362b2b7b9",
+					"name": "Negative",
+					"item": [
+						{
+							"id": "9e364c31-dbbb-5c4d-9908-aca8ffd70368",
+							"name": "The old token is refused after logout (401)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 401', function () {",
+											"    pm.response.to.have.status(401);",
+											"});",
+											"pm.test('The token was revoked on the server', function () {",
+											"    pm.expect(pm.response.json().error.code).to.eql('TOKEN_INVALIDATED');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{authClientToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/auth/me",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"auth",
+										"me"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				}
+			],
+			"description": "Logging out bumps tokenVersion, so the token stops working on the server, not just in the browser."
+		},
+		{
+			"id": "c64cce35-8596-5eb2-aeae-8be01710dcfe",
+			"name": "Admin",
+			"item": [
+				{
+					"id": "4c11915b-1110-5251-8f2c-78ec52593d6e",
+					"name": "Positive",
+					"item": [
+						{
+							"id": "ea5d32fb-f7ac-5ca1-84d5-a6f71b4e47a0",
+							"name": "Admin lists all users (200)",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"// adminToken comes from the Setup part, and only when adminEmail and adminPassword were given",
+											"// (Postman globals, or --env-var in Newman). Without it the admin checks are skipped.",
+											"if (!pm.variables.get('adminToken')) {",
+											"    console.log('No adminToken: skipping this admin request');",
+											"    pm.execution.skipRequest();",
+											"}"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 200', function () {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"pm.test('Returns the users without passwords', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.data).to.be.an('array');",
+											"    pm.expect(body.data.length).to.be.above(0);",
+											"    pm.expect(JSON.stringify(body.data)).to.not.include('\"password\"');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{adminToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/admin/users",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"admin",
+										"users"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "e6dcfc2b-8fdd-5910-a251-77db84b876ed",
+							"name": "Admin filters users by role (200)",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"// adminToken comes from the Setup part, and only when adminEmail and adminPassword were given",
+											"// (Postman globals, or --env-var in Newman). Without it the admin checks are skipped.",
+											"if (!pm.variables.get('adminToken')) {",
+											"    console.log('No adminToken: skipping this admin request');",
+											"    pm.execution.skipRequest();",
+											"}"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 200', function () {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"pm.test('Only freelancers come back', function () {",
+											"    const users = pm.response.json().data;",
+											"    pm.expect(users.length).to.be.above(0);",
+											"    users.forEach(function (u) { pm.expect(u.role).to.eql('freelancer'); });",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{adminToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/admin/users?role=freelancer",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"admin",
+										"users"
+									],
+									"query": [
+										{
+											"key": "role",
+											"value": "freelancer"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "45f76abb-2cd7-5bac-871e-782c5fc093c0",
+							"name": "Admin deactivates the test client (200)",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"// adminToken comes from the Setup part, and only when adminEmail and adminPassword were given",
+											"// (Postman globals, or --env-var in Newman). Without it the admin checks are skipped.",
+											"if (!pm.variables.get('adminToken')) {",
+											"    console.log('No adminToken: skipping this admin request');",
+											"    pm.execution.skipRequest();",
+											"}"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 200', function () {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"pm.test('The account is now inactive', function () {",
+											"    pm.expect(pm.response.json().data.isActive).to.eql(false);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{adminToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/admin/users/{{authClientId}}/deactivate",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"admin",
+										"users",
+										"{{authClientId}}",
+										"deactivate"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"id": "6bdc2d67-19d4-57e9-a8ea-8a3362b2b7b9",
+					"name": "Negative",
+					"item": [
+						{
+							"id": "499d1226-56d9-5060-a39f-49c57d8377d6",
+							"name": "A deactivated account cannot log in (403)",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"// adminToken comes from the Setup part, and only when adminEmail and adminPassword were given",
+											"// (Postman globals, or --env-var in Newman). Without it the admin checks are skipped.",
+											"if (!pm.variables.get('adminToken')) {",
+											"    console.log('No adminToken: skipping this admin request');",
+											"    pm.execution.skipRequest();",
+											"}"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 403', function () {",
+											"    pm.response.to.have.status(403);",
+											"});",
+											"pm.test('Says the account is deactivated', function () {",
+											"    pm.expect(pm.response.json().error.code).to.eql('ACCOUNT_DEACTIVATED');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/auth/login",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"auth",
+										"login"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"email\": \"auth.client.{{runId}}@example.com\",\n    \"password\": \"{{testPassword}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "be908f1a-3567-51f0-9c33-0fd05ae8c0d7",
+							"name": "Admin gives an invalid role filter (400)",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"// adminToken comes from the Setup part, and only when adminEmail and adminPassword were given",
+											"// (Postman globals, or --env-var in Newman). Without it the admin checks are skipped.",
+											"if (!pm.variables.get('adminToken')) {",
+											"    console.log('No adminToken: skipping this admin request');",
+											"    pm.execution.skipRequest();",
+											"}"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 400', function () {",
+											"    pm.response.to.have.status(400);",
+											"});",
+											"pm.test('Error reply is JSON with success false and a message', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.success).to.eql(false);",
+											"    pm.expect(body.message).to.be.a('string');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{adminToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/admin/users?role=superuser",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"admin",
+										"users"
+									],
+									"query": [
+										{
+											"key": "role",
+											"value": "superuser"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "d28f3753-1a91-5a05-a5cb-24ca79ff2f34",
+							"name": "Client cannot list users (403)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 403', function () {",
+											"    pm.response.to.have.status(403);",
+											"});",
+											"pm.test('Error reply is JSON with success false and a message', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.success).to.eql(false);",
+											"    pm.expect(body.message).to.be.a('string');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{clientToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/admin/users",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"admin",
+										"users"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "7f76a90e-74fc-5130-b060-4e592d32548f",
+							"name": "Freelancer cannot deactivate users (403)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 403', function () {",
+											"    pm.response.to.have.status(403);",
+											"});",
+											"pm.test('Error reply is JSON with success false and a message', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.success).to.eql(false);",
+											"    pm.expect(body.message).to.be.a('string');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{freelancerToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/admin/users/{{authClientId}}/deactivate",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"admin",
+										"users",
+										"{{authClientId}}",
+										"deactivate"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "2ef12172-83eb-5e3b-bdcf-44b1616a3b67",
+							"name": "Admin routes without a token (401)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 401', function () {",
+											"    pm.response.to.have.status(401);",
+											"});",
+											"pm.test('Error reply is JSON with success false and a message', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.success).to.eql(false);",
+											"    pm.expect(body.message).to.be.a('string');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/admin/users",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"admin",
+										"users"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				}
+			],
+			"description": "Arlo's admin routes: only the admin may list, deactivate and activate users."
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "https://localhost:8443",
+			"type": "string"
+		},
+		{
+			"key": "testPassword",
+			"value": "NewTestPassword#2026!",
+			"type": "string"
+		}
+	]
+}

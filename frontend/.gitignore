@@ -1,0 +1,5 @@
+# Installed packages, build output and test coverage are created on each machine,
+# so they never go into Git.
+node_modules/
+dist/
+coverage/

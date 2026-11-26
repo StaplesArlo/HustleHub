@@ -1,0 +1,29 @@
+# SSL certificates
+config/ssl/*.pem
+config/ssl/*.key
+*.pem
+*.key
+*.crt
+*.csr
+
+# Logs
+logs/
+*.log
+
+# Uploads
+uploads/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Keep the template — it has no secrets
+!.env.example
+
+# OS / IDE junk
+.DS_Store
+.idea/
+
+# Node
+node_modules/

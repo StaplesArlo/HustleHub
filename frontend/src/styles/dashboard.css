@@ -1,0 +1,243 @@
+/* Income and tax page (pages/IncomePage.jsx and components/charts).
+   Kept apart from app.css so the dashboard doesn't change the shared styles. The charts take all
+   their colours from these classes, never from style attributes, so the CSP (style-src 'self')
+   is happy. Amber always means tax and teal means income, on the cards and in both charts. */
+
+.dashboard {
+  --tax: #f59e0b;
+  --tax-light: #fef3c7;
+  --tax-dark: #92400e;
+  --income: #14b8a6;
+}
+
+.dashboard section + section {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+
+.dashboard h2 {
+  margin-bottom: 8px;
+}
+
+.dashboard h3 {
+  margin: 28px 0 8px;
+  font-size: 1.05rem;
+}
+
+/* Other income and age */
+.tax-inputs {
+  margin: 16px 0 24px;
+  padding: 16px 16px 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+}
+
+.tax-inputs-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0 16px;
+}
+
+.tax-inputs .btn {
+  margin-bottom: 12px;
+}
+
+/* Summary cards */
+.stat-note {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* The four tax cards: one row on a wide screen, two by two on a tablet, one column on a phone */
+.stat-row.tax-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+@media (max-width: 960px) {
+  .stat-row.tax-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .stat-row.tax-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Two classes, so it wins over .stat in app.css whichever file the bundle puts first */
+.stat.stat-highlight {
+  background: var(--tax-light);
+  border-color: var(--tax);
+}
+
+.marginal-rate {
+  margin: 0 0 8px;
+}
+
+/* Charts */
+.chart {
+  margin: 0 0 16px;
+}
+
+.chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.chart figcaption {
+  margin-top: 8px;
+  font-size: 0.95rem;
+}
+
+.chart-grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.chart-baseline {
+  stroke: #9ca3af;
+  stroke-width: 1;
+}
+
+.chart-axis-label {
+  fill: var(--muted);
+  font-size: 12px;
+}
+
+.chart-month-future .chart-axis-label {
+  fill: #c0c4cc;
+}
+
+.bar-tax {
+  fill: var(--tax);
+}
+
+.bar-keep {
+  fill: var(--income);
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Tax brackets: one shade of amber per bracket, darker for higher rates */
+.bracket-0 { fill: #fef3c7; }
+.bracket-1 { fill: #fde68a; }
+.bracket-2 { fill: #fcd34d; }
+.bracket-3 { fill: #fbbf24; }
+.bracket-4 { fill: #f59e0b; }
+.bracket-5 { fill: #d97706; }
+.bracket-6 { fill: #b45309; }
+
+.bracket {
+  stroke: #ffffff;
+  stroke-width: 1;
+}
+
+.bracket-label {
+  fill: #451a03;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.bracket-label-light {
+  fill: #ffffff;
+}
+
+.hustle-band {
+  fill: var(--primary);
+}
+
+.hustle-label {
+  fill: var(--primary-dark);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.threshold-line {
+  stroke: #374151;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.other-income-line {
+  stroke: #1f2937;
+  stroke-width: 2;
+}
+
+/* Provisional tax and VAT */
+.tax-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 24px 0 16px;
+}
+
+.tax-note {
+  flex: 1 1 260px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.tax-note h3 {
+  margin-top: 0;
+}
+
+.tax-note p:last-child {
+  margin-bottom: 0;
+}
+
+.progress {
+  display: block;
+  width: 100%;
+  height: 12px;
+  margin-top: 8px;
+}
+
+.progress-track {
+  fill: #e5e7eb;
+}
+
+.progress-fill {
+  fill: var(--primary);
+}
+
+/* "How this estimate is worked out" */
+.how-it-works {
+  margin: 16px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--info-light);
+}
+
+.how-it-works summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.how-it-works ol,
+.how-it-works ul {
+  padding-left: 20px;
+}
+
+.how-it-works p:last-child {
+  margin-bottom: 0;
+}

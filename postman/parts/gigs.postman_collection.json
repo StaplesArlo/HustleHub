@@ -1,0 +1,1000 @@
+{
+	"info": {
+		"_postman_id": "65e0af7e-2087-5938-9efc-d8d56d38ee22",
+		"name": "HustleHub+ Part 2 - Gigs (Atlegang)",
+		"description": "Gig checks for Atlegang's routes, following the shared rules: {{baseUrl}}, tokens from the Setup part (clientToken, freelancerToken, freelancer2Token) and new titles every run.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"id": "bc328182-fffb-54bc-a491-a0a9d77f1ca1",
+			"name": "Gigs",
+			"item": [
+				{
+					"id": "4c11915b-1110-5251-8f2c-78ec52593d6e",
+					"name": "Positive",
+					"item": [
+						{
+							"id": "af971fa7-d64c-57f6-8097-ef73b7ae8905",
+							"name": "Freelancer creates a gig (201)",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"// The Setup part sets runId for the whole run. If this part runs on its own, make one here.",
+											"if (!pm.collectionVariables.get('runId')) {",
+											"    pm.collectionVariables.set('runId', Date.now().toString(36));",
+											"}"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 201', function () {",
+											"    pm.response.to.have.status(201);",
+											"});",
+											"const gig = pm.response.json().data.gig;",
+											"pm.test('The gig is saved with the logged-in freelancer as owner', function () {",
+											"    pm.expect(gig._id).to.be.a('string');",
+											"    pm.expect(gig.title).to.eql(pm.variables.replaceIn('Logo design {{runId}}'));",
+											"    pm.expect(gig.price).to.eql(850);",
+											"    pm.expect(gig.isActive).to.eql(true);",
+											"});",
+											"pm.collectionVariables.set('gigId', gig._id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{freelancerToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/gigs",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"gigs"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"title\": \"Logo design {{runId}}\",\n    \"description\": \"A clean, modern logo with three revisions included.\",\n    \"category\": \"design\",\n    \"price\": 850,\n    \"deliveryTime\": 3\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "a53daca3-8e7a-50d2-bd9a-ef03f1068d77",
+							"name": "Client browses active gigs (200)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 200', function () {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"pm.test('Returns active gigs with paging details', function () {",
+											"    const data = pm.response.json().data;",
+											"    pm.expect(data.gigs).to.be.an('array');",
+											"    pm.expect(data.pagination.total).to.be.a('number');",
+											"    data.gigs.forEach(function (g) { pm.expect(g.isActive).to.eql(true); });",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{clientToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/gigs",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"gigs"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "129608ad-7fad-5a06-848f-a347d36a1312",
+							"name": "Search finds the gig by its title (200)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 200', function () {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"pm.test('The new gig is found by its title', function () {",
+											"    const gigs = pm.response.json().data.gigs;",
+											"    pm.expect(gigs.some(function (g) { return g._id === pm.collectionVariables.get('gigId'); })).to.eql(true);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{clientToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/gigs?q=Logo design {{runId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"gigs"
+									],
+									"query": [
+										{
+											"key": "q",
+											"value": "Logo design {{runId}}"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "8bb463bd-85f4-580e-8a6d-0fe9f2d7e0b6",
+							"name": "Filter by category returns only that category (200)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 200', function () {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"pm.test('Every gig is in the design category', function () {",
+											"    const gigs = pm.response.json().data.gigs;",
+											"    pm.expect(gigs.length).to.be.at.least(1);",
+											"    gigs.forEach(function (g) { pm.expect(g.category).to.eql('design'); });",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{clientToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/gigs?category=design",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"gigs"
+									],
+									"query": [
+										{
+											"key": "category",
+											"value": "design"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "24342832-d239-55a2-9007-9d68d6900f91",
+							"name": "Client opens the gig (200)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 200', function () {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"pm.test('Returns the gig and its freelancer\\'s username only', function () {",
+											"    const gig = pm.response.json().data.gig;",
+											"    pm.expect(gig._id).to.eql(pm.collectionVariables.get('gigId'));",
+											"    pm.expect(gig.freelancer.username).to.be.a('string');",
+											"    pm.expect(gig.freelancer).to.not.have.property('email');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{clientToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/gigs/{{gigId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"gigs",
+										"{{gigId}}"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "64c8457a-2cef-5f45-a656-c8d103d74c28",
+							"name": "Freelancer sees the gig under My gigs (200)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 200', function () {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"pm.test('The gig is listed under the freelancer\\'s own gigs', function () {",
+											"    const gigs = pm.response.json().data.gigs;",
+											"    pm.expect(gigs.some(function (g) { return g._id === pm.collectionVariables.get('gigId'); })).to.eql(true);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{freelancerToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/gigs/mine",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"gigs",
+										"mine"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "07f672a1-d12d-5d4d-b7fc-08df3c59c9ce",
+							"name": "Owner updates the price (200)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 200', function () {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"pm.test('The new price is saved', function () {",
+											"    pm.expect(pm.response.json().data.gig.price).to.eql(900);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{freelancerToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/gigs/{{gigId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"gigs",
+										"{{gigId}}"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"price\": 900\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "0b227cbb-e129-5f88-b75e-3f7f3b93d35d",
+							"name": "HTML in a new gig is removed before saving (201)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 201', function () {",
+											"    pm.response.to.have.status(201);",
+											"});",
+											"pm.test('No HTML tags are stored in the title or description', function () {",
+											"    const gig = pm.response.json().data.gig;",
+											"    pm.expect(gig.title).to.not.include('<');",
+											"    pm.expect(gig.description).to.not.include('<script');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{freelancerToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/gigs",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"gigs"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"title\": \"<b>Bold</b> banner {{runId}}\",\n    \"description\": \"<script>alert('x')</script>A banner for your shop window, print ready.\",\n    \"category\": \"design\",\n    \"price\": 400,\n    \"deliveryTime\": 2\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"id": "6bdc2d67-19d4-57e9-a8ea-8a3362b2b7b9",
+					"name": "Negative",
+					"item": [
+						{
+							"id": "6ef6de60-1fcc-5efc-b8c8-7abacc195662",
+							"name": "Client cannot create a gig (403)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 403', function () {",
+											"    pm.response.to.have.status(403);",
+											"});",
+											"pm.test('Error reply is JSON with success false and a message', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.success).to.eql(false);",
+											"    pm.expect(body.message).to.be.a('string');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{clientToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/gigs",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"gigs"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"title\": \"Logo design {{runId}}\",\n    \"description\": \"A clean, modern logo with three revisions included.\",\n    \"category\": \"design\",\n    \"price\": 850,\n    \"deliveryTime\": 3\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "eecb808b-4a60-5186-99e7-47df6a3fca8a",
+							"name": "Another freelancer cannot update this gig (403)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 403', function () {",
+											"    pm.response.to.have.status(403);",
+											"});",
+											"pm.test('Refused because the gig belongs to someone else', function () {",
+											"    pm.expect(pm.response.json().error.code).to.eql('NOT_GIG_OWNER');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{freelancer2Token}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/gigs/{{gigId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"gigs",
+										"{{gigId}}"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"price\": 1\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "ef73f490-4819-5596-b0c3-6d9d0b59533f",
+							"name": "Another freelancer cannot delete this gig (403)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 403', function () {",
+											"    pm.response.to.have.status(403);",
+											"});",
+											"pm.test('Refused because the gig belongs to someone else', function () {",
+											"    pm.expect(pm.response.json().error.code).to.eql('NOT_GIG_OWNER');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "DELETE",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{freelancer2Token}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/gigs/{{gigId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"gigs",
+										"{{gigId}}"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "3b402580-76a0-5924-b83f-8c74e9c1182e",
+							"name": "Gig with a title that is too short is refused (422)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 422', function () {",
+											"    pm.response.to.have.status(422);",
+											"});",
+											"pm.test('The error names the title field', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.errors.some(function (e) { return e.field === 'title'; })).to.eql(true);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{freelancerToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/gigs",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"gigs"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"title\": \"ab\",\n    \"description\": \"A clean, modern logo with three revisions included.\",\n    \"category\": \"design\",\n    \"price\": 850,\n    \"deliveryTime\": 3\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "a7b01590-edb1-5089-aa3e-b27628f009f2",
+							"name": "Gig with an unknown category is refused (422)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 422', function () {",
+											"    pm.response.to.have.status(422);",
+											"});",
+											"pm.test('The error names the category field', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.errors.some(function (e) { return e.field === 'category'; })).to.eql(true);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{freelancerToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/gigs",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"gigs"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"title\": \"Logo design {{runId}}\",\n    \"description\": \"A clean, modern logo with three revisions included.\",\n    \"category\": \"hacking\",\n    \"price\": 850,\n    \"deliveryTime\": 3\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "076e0d58-ae74-57b6-ae20-f98a34300b3a",
+							"name": "Gig with a price that is not a number is refused (422)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 422', function () {",
+											"    pm.response.to.have.status(422);",
+											"});",
+											"pm.test('The error names the price field', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.errors.some(function (e) { return e.field === 'price'; })).to.eql(true);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{freelancerToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/gigs",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"gigs"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"title\": \"Logo design {{runId}}\",\n    \"description\": \"A clean, modern logo with three revisions included.\",\n    \"category\": \"design\",\n    \"price\": \"cheap\",\n    \"deliveryTime\": 3\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "23059925-5770-5808-8c60-ecc3ead0dd9b",
+							"name": "Invalid gig ID in the address is refused (422)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 422', function () {",
+											"    pm.response.to.have.status(422);",
+											"});",
+											"pm.test('The error is about the ID in the address', function () {",
+											"    pm.expect(pm.response.json().errors[0].field).to.eql('id');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{clientToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/gigs/not-an-id",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"gigs",
+										"not-an-id"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "88d39248-0d9c-57a5-9a78-44f6f35df482",
+							"name": "Browsing gigs without a token is refused (401)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 401', function () {",
+											"    pm.response.to.have.status(401);",
+											"});",
+											"pm.test('Error reply is JSON with success false and a message', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.success).to.eql(false);",
+											"    pm.expect(body.message).to.be.a('string');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/gigs",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"gigs"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				}
+			],
+			"description": "Atlegang's gigs: every route needs a token, only freelancers create gigs, and only the owner can change or delete one."
+		},
+		{
+			"id": "e9cdb190-af4a-5104-937f-9f99a2a5e462",
+			"name": "Deleting gigs",
+			"item": [
+				{
+					"id": "4c11915b-1110-5251-8f2c-78ec52593d6e",
+					"name": "Positive",
+					"item": [
+						{
+							"id": "44e344bf-9dbe-5af5-8a3a-ebf40cbc1a67",
+							"name": "Owner deletes the gig (200, soft delete)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 200', function () {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"pm.test('The gig is soft-deleted (kept, but inactive)', function () {",
+											"    const gig = pm.response.json().data.gig;",
+											"    pm.expect(gig.isActive).to.eql(false);",
+											"    pm.expect(gig.deletedAt).to.be.a('string');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "DELETE",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{freelancerToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/gigs/{{gigId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"gigs",
+										"{{gigId}}"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "8db7b5e7-278d-5dab-aaf3-0bab56ed9a9c",
+							"name": "The deleted gig is gone from browsing (200)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 200', function () {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"pm.test('The deleted gig no longer appears when browsing', function () {",
+											"    const gigs = pm.response.json().data.gigs;",
+											"    pm.expect(gigs.some(function (g) { return g._id === pm.collectionVariables.get('gigId'); })).to.eql(false);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{clientToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/gigs?q=Logo design {{runId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"gigs"
+									],
+									"query": [
+										{
+											"key": "q",
+											"value": "Logo design {{runId}}"
+										}
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"id": "6bdc2d67-19d4-57e9-a8ea-8a3362b2b7b9",
+					"name": "Negative",
+					"item": [
+						{
+							"id": "b972f304-f06c-5b5b-b80b-04e3f00bf97a",
+							"name": "A client cannot open a deleted gig (404)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 404', function () {",
+											"    pm.response.to.have.status(404);",
+											"});",
+											"pm.test('Error reply is JSON with success false and a message', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.success).to.eql(false);",
+											"    pm.expect(body.message).to.be.a('string');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{clientToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/gigs/{{gigId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"gigs",
+										"{{gigId}}"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				}
+			],
+			"description": "Deleting only hides a gig, so bookings and payments keep pointing at it."
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "https://localhost:8443",
+			"type": "string"
+		}
+	]
+}

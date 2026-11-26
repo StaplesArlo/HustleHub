@@ -1,0 +1,741 @@
+{
+	"info": {
+		"_postman_id": "e8ec1960-c735-541a-ab82-5277331d9740",
+		"name": "HustleHub+ Part 3 - Income and tax (Leago)",
+		"description": "Income summary and tax estimate tests. Uses freelancerToken and clientToken, which the Setup collection saves. To run this part on its own in Newman, run Setup first with --export-globals, then this file with -g.\n\nPostman rules for everyone (HustleHub+ Part 2)\n\n1. Save your part as one collection file in postman/parts: auth.postman_collection.json (Arlo: auth and admin), gigs.postman_collection.json (Atlegang), bookings.postman_collection.json (Khumo). Leago's parts are setup, income and security.\n2. Inside it, one folder per feature, each with two subfolders: Positive (things that should work) and Negative (things that must be refused).\n3. Name requests like: What it does (expected status), e.g. \"Client tries to create a gig (403)\".\n4. Every request tests the status code and something in the reply (the body or the headers).\n5. Use {{baseUrl}} in every URL. It defaults to https://localhost:5000.\n6. For logged-in requests use {{clientToken}}, {{client2Token}}, {{freelancerToken}}, {{freelancer2Token}} or {{adminToken}}. Run the Setup collection (setup.postman_collection.json) first: it registers test users and saves their tokens. Don't add these names to your own collection's Variables tab, or Postman uses your empty copy instead.\n7. Never save a real password or the admin password in a collection or environment.\n8. Use unique emails and usernames per run (for example add {{$timestamp}}), so the collection can run again without restarting the API.\n9. Put scripts on requests or folders, not on the collection itself.\n10. Postman settings: turn SSL certificate verification off (our local certificate is self-signed).",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"id": "e6e0d400-9ef9-5ed9-a3cc-276743c1aeea",
+			"name": "Income",
+			"item": [
+				{
+					"id": "4c11915b-1110-5251-8f2c-78ec52593d6e",
+					"name": "Positive",
+					"item": [
+						{
+							"id": "2dc5290c-2b3f-5ff1-9c79-2d3b3277f3a8",
+							"name": "Freelancer gets their income summary (200)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 200', function () {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"pm.test('Summary has the expected shape', function () {",
+											"    const data = pm.response.json().data;",
+											"    pm.expect(data.currency).to.eql('ZAR');",
+											"    pm.expect(data.totalEarned).to.be.a('number');",
+											"    pm.expect(data.paidBookings).to.be.a('number');",
+											"    pm.expect(data.byGig).to.be.an('array');",
+											"    pm.expect(data.byMonth).to.be.an('array');",
+											"});",
+											"pm.test('Total equals the sum of the per-gig totals', function () {",
+											"    const data = pm.response.json().data;",
+											"    const sum = data.byGig.reduce(function (total, row) { return total + row.total; }, 0);",
+											"    pm.expect(data.totalEarned).to.eql(sum);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{freelancerToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/income/summary",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"income",
+										"summary"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"id": "6bdc2d67-19d4-57e9-a8ea-8a3362b2b7b9",
+					"name": "Negative",
+					"item": [
+						{
+							"id": "e917cef2-7713-5914-a76b-64e35db2c0cd",
+							"name": "Client is refused the income summary (403)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 403', function () {",
+											"    pm.response.to.have.status(403);",
+											"});",
+											"pm.test('No income figures are returned', function () {",
+											"    pm.expect(pm.response.json().data).to.eql(undefined);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{clientToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/income/summary",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"income",
+										"summary"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "f4e7331a-232b-5ef3-a079-7cfa1f84e9d2",
+							"name": "No token is refused (401)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 401', function () {",
+											"    pm.response.to.have.status(401);",
+											"});",
+											"pm.test('Error is JSON with success false', function () {",
+											"    pm.expect(pm.response.json().success).to.eql(false);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/income/summary",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"income",
+										"summary"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				}
+			],
+			"description": "Only a freelancer may see income, and only their own."
+		},
+		{
+			"id": "126e8c5a-256e-5ce8-ae87-fc4272544570",
+			"name": "Tax estimate",
+			"item": [
+				{
+					"id": "cbd52943-5412-5395-8f74-8cf92b51b3f1",
+					"name": "Positive",
+					"item": [
+						{
+							"id": "8662a3b0-de92-5c92-be0f-bb054560e8d2",
+							"name": "Freelancer gets a tax estimate for this tax year (200)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 200', function () {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"pm.test('Estimate has the expected shape', function () {",
+											"    const data = pm.response.json().data;",
+											"    pm.expect(data.currency).to.eql('ZAR');",
+											"    pm.expect(data.taxYear.label).to.match(/^\\d{4}\\/\\d{2}$/);",
+											"    pm.expect(data.inputs).to.eql({ otherIncome: 0, ageBand: 'under65' });",
+											"    pm.expect(data.byMonth).to.have.lengthOf(12);",
+											"    pm.expect(data.brackets).to.have.lengthOf(7);",
+											"});",
+											"pm.test('Earned so far is the sum of the twelve months', function () {",
+											"    const data = pm.response.json().data;",
+											"    const sum = data.byMonth.reduce(function (total, row) { return total + row.earned; }, 0);",
+											"    pm.expect(sum).to.be.closeTo(data.earnedSoFar, 0.01);",
+											"});",
+											"pm.test('The estimate stays inside the SARS rates', function () {",
+											"    const estimate = pm.response.json().data.estimate;",
+											"    pm.expect(estimate.taxForYear).to.be.at.least(0);",
+											"    pm.expect(estimate.setAsideRate).to.be.within(0, 0.45);",
+											"    pm.expect(estimate.projectedAnnual).to.be.at.least(pm.response.json().data.earnedSoFar);",
+											"});",
+											"// Saved for the next request, which adds a salary",
+											"pm.collectionVariables.set('taxOnHustleAlone', pm.response.json().data.estimate.taxForYear);",
+											"pm.collectionVariables.set('rebateUnder65', pm.response.json().data.estimate.rebate);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{freelancerToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/income/tax",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"income",
+										"tax"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "b8b87041-8068-5877-a861-f01bbf8cc7c4",
+							"name": "Tax estimate with a R300 000 salary, aged 65 to 74 (200)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 200', function () {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"pm.test('The query values come back as a number and a band', function () {",
+											"    pm.expect(pm.response.json().data.inputs).to.eql({ otherIncome: 300000, ageBand: '65to74' });",
+											"});",
+											"pm.test('The salary is added to the projected HustleHub+ income', function () {",
+											"    const estimate = pm.response.json().data.estimate;",
+											"    pm.expect(estimate.totalTaxableIncome).to.be.closeTo(300000 + estimate.projectedAnnual, 0.01);",
+											"    pm.expect(estimate.taxWithoutHustle).to.be.above(0);",
+											"});",
+											"pm.test('65 to 74 gets a bigger rebate than under 65', function () {",
+											"    pm.expect(pm.response.json().data.estimate.rebate).to.be.above(Number(pm.collectionVariables.get('rebateUnder65')));",
+											"});",
+											"pm.test('Side income on top of a salary is taxed at least as much as on its own', function () {",
+											"    const alone = Number(pm.collectionVariables.get('taxOnHustleAlone'));",
+											"    pm.expect(pm.response.json().data.estimate.taxForYear).to.be.at.least(alone);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{freelancerToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/income/tax?otherIncome=300000&ageBand=65to74",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"income",
+										"tax"
+									],
+									"query": [
+										{
+											"key": "otherIncome",
+											"value": "300000"
+										},
+										{
+											"key": "ageBand",
+											"value": "65to74"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "71e87b7f-4af1-502d-958f-f1fba6d517b6",
+							"name": "Highest allowed other income, R100 million, is accepted (200)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 200', function () {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"pm.test('The full amount is used', function () {",
+											"    pm.expect(pm.response.json().data.inputs.otherIncome).to.eql(100000000);",
+											"});",
+											"pm.test('Income that high is in the top 45% bracket', function () {",
+											"    pm.expect(pm.response.json().data.estimate.marginalRate).to.eql(0.45);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{freelancerToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/income/tax?otherIncome=100000000",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"income",
+										"tax"
+									],
+									"query": [
+										{
+											"key": "otherIncome",
+											"value": "100000000"
+										}
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"id": "5045830e-e0e9-517c-b658-9ed5fdd51345",
+					"name": "Negative",
+					"item": [
+						{
+							"id": "f1547355-0692-542c-8a78-c36f5ebc4e47",
+							"name": "Client is refused the tax estimate (403)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 403', function () {",
+											"    pm.response.to.have.status(403);",
+											"});",
+											"pm.test('No tax figures are returned', function () {",
+											"    pm.expect(pm.response.json().data).to.eql(undefined);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{clientToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/income/tax",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"income",
+										"tax"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "2fd4c382-acd7-5ac8-900e-12caadb1ba9a",
+							"name": "No token is refused the tax estimate (401)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 401', function () {",
+											"    pm.response.to.have.status(401);",
+											"});",
+											"pm.test('Error is JSON with success false', function () {",
+											"    pm.expect(pm.response.json().success).to.eql(false);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/income/tax",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"income",
+										"tax"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "9fe0d684-69ee-5471-ae9b-b8ebbb60f4b3",
+							"name": "Unknown age band is rejected (422)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 422', function () {",
+											"    pm.response.to.have.status(422);",
+											"});",
+											"pm.test('The error names the ageBand field', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.error.code).to.eql('VALIDATION_FAILED');",
+											"    pm.expect(body.errors.map(function (error) { return error.field; })).to.include('ageBand');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{freelancerToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/income/tax?ageBand=teenager",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"income",
+										"tax"
+									],
+									"query": [
+										{
+											"key": "ageBand",
+											"value": "teenager"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "9a9b67e0-4fa8-5429-ae28-ed44a6d78836",
+							"name": "Negative other income is rejected (422)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 422', function () {",
+											"    pm.response.to.have.status(422);",
+											"});",
+											"pm.test('The error names the otherIncome field', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.error.code).to.eql('VALIDATION_FAILED');",
+											"    pm.expect(body.errors.map(function (error) { return error.field; })).to.include('otherIncome');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{freelancerToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/income/tax?otherIncome=-5000",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"income",
+										"tax"
+									],
+									"query": [
+										{
+											"key": "otherIncome",
+											"value": "-5000"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "2cc00679-ae3c-5f85-9f6d-bdb2026aa05a",
+							"name": "Other income written as text is rejected (422)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 422', function () {",
+											"    pm.response.to.have.status(422);",
+											"});",
+											"pm.test('The error names the otherIncome field', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.error.code).to.eql('VALIDATION_FAILED');",
+											"    pm.expect(body.errors.map(function (error) { return error.field; })).to.include('otherIncome');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{freelancerToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/income/tax?otherIncome=R300k",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"income",
+										"tax"
+									],
+									"query": [
+										{
+											"key": "otherIncome",
+											"value": "R300k"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "453e53b8-8f56-5a13-a202-e03f411fa6a9",
+							"name": "Other income with cents is rejected (422)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 422', function () {",
+											"    pm.response.to.have.status(422);",
+											"});",
+											"pm.test('The error names the otherIncome field', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.error.code).to.eql('VALIDATION_FAILED');",
+											"    pm.expect(body.errors.map(function (error) { return error.field; })).to.include('otherIncome');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{freelancerToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/income/tax?otherIncome=1000.50",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"income",
+										"tax"
+									],
+									"query": [
+										{
+											"key": "otherIncome",
+											"value": "1000.50"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "1fedc28e-dc7d-577d-9048-1b6a230d202a",
+							"name": "Other income above R100 million is rejected (422)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 422', function () {",
+											"    pm.response.to.have.status(422);",
+											"});",
+											"pm.test('The error names the otherIncome field', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.error.code).to.eql('VALIDATION_FAILED');",
+											"    pm.expect(body.errors.map(function (error) { return error.field; })).to.include('otherIncome');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{freelancerToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/income/tax?otherIncome=100000001",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"income",
+										"tax"
+									],
+									"query": [
+										{
+											"key": "otherIncome",
+											"value": "100000001"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"id": "9da1d210-d7fe-5573-b531-266accdbaa70",
+							"name": "Operator injection in the query is rejected (422)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status is 422', function () {",
+											"    pm.response.to.have.status(422);",
+											"});",
+											"pm.test('The error names the otherIncome field', function () {",
+											"    const body = pm.response.json();",
+											"    pm.expect(body.error.code).to.eql('VALIDATION_FAILED');",
+											"    pm.expect(body.errors.map(function (error) { return error.field; })).to.include('otherIncome');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{freelancerToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/income/tax?otherIncome[$gt]=0",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"income",
+										"tax"
+									],
+									"query": [
+										{
+											"key": "otherIncome[$gt]",
+											"value": "0"
+										}
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				}
+			],
+			"description": "GET /api/v1/income/tax. Only a freelancer gets a tax estimate, it covers only their own payments, and the two optional inputs (otherIncome and ageBand) are validated."
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "https://localhost:8443",
+			"type": "string"
+		}
+	]
+}

@@ -1,0 +1,582 @@
+{
+	"info": {
+		"_postman_id": "bb43f0f4-521e-5e28-bfc9-29880430ce8c",
+		"name": "HustleHub+ Part 2 - Setup (Leago)",
+		"description": "Runs first. Registers four test users (two clients and two freelancers) with new emails every run, logs them in, and saves their tokens: clientToken, client2Token, freelancerToken and freelancer2Token. If adminEmail and adminPassword are given (as Postman globals, or with --env-var in Newman), it also logs in the admin and saves adminToken; otherwise that request is skipped.\n\nRun it again whenever the tokens expire. It needs Arlo's register and email login.\n\ntestPassword is a throwaway password for these test accounts only. It meets the password rules: 12 or more characters, upper and lower case, a number and a symbol.\n\nPostman rules for everyone (HustleHub+ Part 2)\n\n1. Save your part as one collection file in postman/parts: auth.postman_collection.json (Arlo: auth and admin), gigs.postman_collection.json (Atlegang), bookings.postman_collection.json (Khumo). Leago's parts are setup, income and security.\n2. Inside it, one folder per feature, each with two subfolders: Positive (things that should work) and Negative (things that must be refused).\n3. Name requests like: What it does (expected status), e.g. \"Client tries to create a gig (403)\".\n4. Every request tests the status code and something in the reply (the body or the headers).\n5. Use {{baseUrl}} in every URL. It defaults to https://localhost:5000.\n6. For logged-in requests use {{clientToken}}, {{client2Token}}, {{freelancerToken}}, {{freelancer2Token}} or {{adminToken}}. Run the Setup collection (setup.postman_collection.json) first: it registers test users and saves their tokens. Don't add these names to your own collection's Variables tab, or Postman uses your empty copy instead.\n7. Never save a real password or the admin password in a collection or environment.\n8. Use unique emails and usernames per run (for example add {{$timestamp}}), so the collection can run again without restarting the API.\n9. Put scripts on requests or folders, not on the collection itself.\n10. Postman settings: turn SSL certificate verification off (our local certificate is self-signed).",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"id": "021b7d34-7e99-5542-b816-0afaf028e20e",
+			"name": "Setup",
+			"item": [
+				{
+					"id": "07a0451e-b461-5577-93dc-c301b0a7ee9f",
+					"name": "API is up (200)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// One id per run, so the test users' emails and usernames are new every time",
+									"pm.collectionVariables.set('runId', Date.now().toString(36));"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('API reports it is running', function () {",
+									"    pm.expect(pm.response.json().status).to.eql('OK');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/health",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"health"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "479d6e61-72fa-568d-8ab7-4badcc960c70",
+					"name": "Register test client A (201)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status is 201 (account created)', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"pm.test('Reply does not report a failure', function () {",
+									"    pm.expect(pm.response.json().success).to.not.eql(false);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/auth/register",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"register"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"client_a_{{runId}}\",\n    \"email\": \"client.a.{{runId}}@example.com\",\n    \"password\": \"{{testPassword}}\",\n    \"role\": \"client\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "04a604e3-b773-5f7d-bd63-d35494e88c31",
+					"name": "Register test client B (201)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status is 201 (account created)', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"pm.test('Reply does not report a failure', function () {",
+									"    pm.expect(pm.response.json().success).to.not.eql(false);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/auth/register",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"register"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"client_b_{{runId}}\",\n    \"email\": \"client.b.{{runId}}@example.com\",\n    \"password\": \"{{testPassword}}\",\n    \"role\": \"client\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "a1291c8b-d044-5feb-93a6-6eed19d945e2",
+					"name": "Register test freelancer A (201)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status is 201 (account created)', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"pm.test('Reply does not report a failure', function () {",
+									"    pm.expect(pm.response.json().success).to.not.eql(false);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/auth/register",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"register"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"freelancer_a_{{runId}}\",\n    \"email\": \"freelancer.a.{{runId}}@example.com\",\n    \"password\": \"{{testPassword}}\",\n    \"role\": \"freelancer\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "7aaac5f6-1cea-5c94-adf2-7665b39d6357",
+					"name": "Register test freelancer B (201)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status is 201 (account created)', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"pm.test('Reply does not report a failure', function () {",
+									"    pm.expect(pm.response.json().success).to.not.eql(false);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/auth/register",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"register"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"freelancer_b_{{runId}}\",\n    \"email\": \"freelancer.b.{{runId}}@example.com\",\n    \"password\": \"{{testPassword}}\",\n    \"role\": \"freelancer\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "1e20072e-9c3f-5f29-89c8-56368f1c540a",
+					"name": "Log in test client A and save clientToken (200)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"const body = pm.response.json();",
+									"const token = (body.data && body.data.token) || body.token;",
+									"pm.test('A token comes back', function () {",
+									"    pm.expect(token).to.be.a('string');",
+									"});",
+									"// Saved twice: as a collection variable (used when everything runs as one collection) and as a",
+									"// Postman global (used by the other collections when you work in Postman)",
+									"pm.collectionVariables.set('clientToken', token);",
+									"pm.globals.set('clientToken', token);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/auth/login",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"client.a.{{runId}}@example.com\",\n    \"password\": \"{{testPassword}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "a5fa3e45-cccc-598b-8d64-e4c160d5fb3d",
+					"name": "Log in test client B and save client2Token (200)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"const body = pm.response.json();",
+									"const token = (body.data && body.data.token) || body.token;",
+									"pm.test('A token comes back', function () {",
+									"    pm.expect(token).to.be.a('string');",
+									"});",
+									"// Saved twice: as a collection variable (used when everything runs as one collection) and as a",
+									"// Postman global (used by the other collections when you work in Postman)",
+									"pm.collectionVariables.set('client2Token', token);",
+									"pm.globals.set('client2Token', token);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/auth/login",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"client.b.{{runId}}@example.com\",\n    \"password\": \"{{testPassword}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "fb4d2e83-d9d9-5aef-908a-41ec43f19a8d",
+					"name": "Log in test freelancer A and save freelancerToken (200)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"const body = pm.response.json();",
+									"const token = (body.data && body.data.token) || body.token;",
+									"pm.test('A token comes back', function () {",
+									"    pm.expect(token).to.be.a('string');",
+									"});",
+									"// Saved twice: as a collection variable (used when everything runs as one collection) and as a",
+									"// Postman global (used by the other collections when you work in Postman)",
+									"pm.collectionVariables.set('freelancerToken', token);",
+									"pm.globals.set('freelancerToken', token);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/auth/login",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"freelancer.a.{{runId}}@example.com\",\n    \"password\": \"{{testPassword}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "ef36c3e0-30cc-5d6e-b140-b5dd8d321ede",
+					"name": "Log in test freelancer B and save freelancer2Token (200)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"const body = pm.response.json();",
+									"const token = (body.data && body.data.token) || body.token;",
+									"pm.test('A token comes back', function () {",
+									"    pm.expect(token).to.be.a('string');",
+									"});",
+									"// Saved twice: as a collection variable (used when everything runs as one collection) and as a",
+									"// Postman global (used by the other collections when you work in Postman)",
+									"pm.collectionVariables.set('freelancer2Token', token);",
+									"pm.globals.set('freelancer2Token', token);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/auth/login",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"freelancer.b.{{runId}}@example.com\",\n    \"password\": \"{{testPassword}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "25852aba-da98-5812-829d-c36c19f5eb01",
+					"name": "Log in the admin and save adminToken (200)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// The admin's details are never saved in this file. Give them as Postman globals, or to Newman",
+									"// with --env-var \"adminEmail=...\" --env-var \"adminPassword=...\". Without them this request is skipped.",
+									"if (!pm.variables.get('adminEmail') || !pm.variables.get('adminPassword')) {",
+									"    console.log('adminEmail or adminPassword not set: skipping the admin login');",
+									"    pm.execution.skipRequest();",
+									"}"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"const body = pm.response.json();",
+									"const token = (body.data && body.data.token) || body.token;",
+									"pm.test('A token comes back', function () {",
+									"    pm.expect(token).to.be.a('string');",
+									"});",
+									"// Saved twice: as a collection variable (used when everything runs as one collection) and as a",
+									"// Postman global (used by the other collections when you work in Postman)",
+									"pm.collectionVariables.set('adminToken', token);",
+									"pm.globals.set('adminToken', token);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/auth/login",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"{{adminEmail}}\",\n    \"password\": \"{{adminPassword}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				}
+			],
+			"description": "Creates the test users and saves their tokens. Runs before every other folder."
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "https://localhost:8443",
+			"type": "string"
+		},
+		{
+			"key": "testPassword",
+			"value": "TestUser#2026pass",
+			"type": "string"
+		},
+		{
+			"key": "runId",
+			"value": "",
+			"type": "string"
+		}
+	]
+}
